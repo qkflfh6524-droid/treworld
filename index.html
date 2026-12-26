@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>TREWORLD ALPHA 0.9.44</title><meta name="claude:search" content="TREWORLD(트레월드) 테스트 버전. 작은 물건에서 시작해 상인·트레이더와 물물교환하며 자동차, 가게, 섬까지 키워 가는 2D 탑뷰 교환 게임. 90년대 TV 만화풍 손그림 마을·숲·항구·사막·바다 지역을 걸어 다니며 채집하고 거래한다. 같은 링크를 연 사람끼리 서로의 캐릭터가 보인다.">
+<title>TREWORLD ALPHA 0.9.45</title><meta name="claude:search" content="TREWORLD(트레월드) 테스트 버전. 작은 물건에서 시작해 상인·트레이더와 물물교환하며 자동차, 가게, 섬까지 키워 가는 2D 탑뷰 교환 게임. 90년대 TV 만화풍 손그림 마을·숲·항구·사막·바다 지역을 걸어 다니며 채집하고 거래한다. 같은 링크를 연 사람끼리 서로의 캐릭터가 보인다.">
 <meta name="theme-color" content="#4a2f1b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -536,7 +536,7 @@ body.design-b.cel .r27-kick-history>div{margin-top:4px;line-height:1.6}
 <script>
 {
 'use strict';
-const VERSION='ALPHA 0.9.44';
+const VERSION='ALPHA 0.9.45';
 // ── 물품 데이터: 이모지|이름|기준가치(비공개)|생산지역|분류  (0.1 인덱스 그대로 유지 → 저장 이관 호환)
 // 분류: F 음식 D 음료 M 재료 T 도구·장비 G 보석·사치 V 탈것·가축 S 선박 R 유물 B 건물 X 생활·장식
 const RAW=`🍞|빵|2|0|F
@@ -949,7 +949,7 @@ function mpHue(id){let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))%
 function mpOthers(){const R=MP.room;if(!R)return[];try{return R.peers().filter(p=>p&&!p.sameTab&&p.kind==='viewer'&&p.presence&&typeof p.presence.r==='number')}catch(e){return[]}}
 function mpName(p){const n=p.presence&&typeof p.presence.nm==='string'?p.presence.nm.slice(0,12):'';return (p.by&&MP.names[p.by])||n||('참가자 '+String(p.peer).slice(-3).toUpperCase())}
 function mpHere(){const now=Date.now();return mpOthers().filter(p=>p.presence.r===S.region).map(p=>{const q=p.presence,x=+q.x||0,y=+q.y||0;let o=MP.pos[p.peer];if(!o||o.r!==q.r)o=MP.pos[p.peer]={x,y,r:q.r};o.x+=(x-o.x)*.25;o.y+=(y-o.y)*.25;return{id:p.peer,x:o.x,y:o.y,f:q.f<0?-1:1,mv:!!q.mv&&now-p.updatedAt<1500,lv:+q.lv||1,hue:mpHue(p.by||p.peer),nm:mpName(p)}})}
-function mpSend(moving){const R=MP.room;if(!R)return;const now=Date.now();if(now-MP.lastSend<110)return;const d={r:S.region,x:Math.round(S.x),y:Math.round(S.y),f:face<0?-1:1,mv:moving?1:0,lv:level()};if(MP.nick)d.nm=MP.nick;const k=JSON.stringify(d);if(k===MP.lastKey&&now-MP.lastSend<5000)return;MP.lastSend=now;MP.lastKey=k;R.presence(d).catch(()=>{})}
+function mpSend(moving){const R=MP.room;if(!R)return;const now=Date.now();if(now-MP.lastSend<(mpOthers().length>10?220:110))return;const d={r:S.region,x:Math.round(S.x),y:Math.round(S.y),f:face<0?-1:1,mv:moving?1:0,lv:level()};if(MP.nick)d.nm=MP.nick;const k=JSON.stringify(d);if(k===MP.lastKey&&now-MP.lastSend<5000)return;MP.lastSend=now;MP.lastKey=k;R.presence(d).catch(()=>{})}
 function mpBadge(){let el=document.getElementById('mpBadge');const all=mpOthers();if(!MP.room){if(el)el.remove();return}
   if(!el){el=document.createElement('button');el.id='mpBadge';el.type='button';el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 6px);z-index:60;border:2px solid #3b2a1a;border-radius:14px;background:#fff8e6;color:#2a1d12;font:700 12px/1.3 system-ui,sans-serif;padding:4px 10px;max-width:70vw;text-align:left;box-shadow:0 2px 0 #3b2a1a';el.onclick=()=>{MP.open=!MP.open;mpBadge()};document.body.appendChild(el)}
   const here=all.filter(p=>p.presence.r===S.region).length;el.textContent='';const h=document.createElement('div');h.textContent='👥 함께 접속 '+(all.length+1)+'명'+(all.length?' · 이 지역 '+(here+1)+'명':'');el.appendChild(h);
@@ -963,8 +963,8 @@ function mpPeerRoom(){const P=window.Peer,O=window.TW_PEER_OPTS||{},ROOM=(window
   const st={me:null,host:false,conns:{},pres:{},hostConn:null,cbs:[],mine:{},mcb:[]};const deliver=(from,d)=>{st.mcb.forEach(f=>{try{f(from,d)}catch(e){}})};let snap=Object.freeze([]);
   const rebuild=()=>{const arr=[];if(st.me)arr.push(Object.freeze({peer:st.me.id,by:null,isMe:true,sameTab:true,kind:'viewer',guest:false,presence:Object.freeze({...st.mine}),updatedAt:Date.now()}));for(const id in st.pres){if(st.me&&id===st.me.id)continue;const q=st.pres[id];arr.push(Object.freeze({peer:id,by:null,isMe:false,sameTab:false,kind:'viewer',guest:false,presence:Object.freeze(q.p),updatedAt:q.t}))}snap=Object.freeze(arr);st.cbs.forEach(f=>{try{f({peers:snap,joined:[],left:[],updated:[]})}catch(e){}})};
   const clean=p=>{const o={};if(!p||typeof p!=='object')return o;['r','x','y','f','mv','lv'].forEach(k=>{if(typeof p[k]==='number'&&isFinite(p[k]))o[k]=p[k]});if(typeof p.nm==='string')o.nm=p.nm.replace(/[\u0000-\u001f<>]/g,'').slice(0,12);return o};
-  const bcast=()=>{const all={};for(const id in st.pres)all[id]=st.pres[id].p;all[st.me.id]=clean(st.mine);const msg={t:'all',all};for(const id in st.conns){try{st.conns[id].open&&st.conns[id].send(msg)}catch(e){}}};
-  const asHost=()=>{st.host=true;st.me.on('connection',c=>{c.on('open',()=>{st.conns[c.peer]=c;if(Object.keys(st.conns).length>7){try{c.close()}catch(e){}}});c.on('data',d=>{if(d&&d.t==='p'){st.pres[c.peer]={p:clean(d.p),t:Date.now()};rebuild()}else if(d&&d.t==='m'&&typeof d.to==='string'){if(d.to===st.me.id)deliver(c.peer,d.d);else{const o=st.conns[d.to];try{o&&o.open&&o.send({t:'m',from:c.peer,d:d.d})}catch(e){}}}});c.on('close',()=>{delete st.conns[c.peer];delete st.pres[c.peer];rebuild();bcast()});c.on('error',()=>{})});if(!st.iv)st.iv=setInterval(()=>{if(st.host&&st.me)bcast()},120)};
+  const bcast=()=>{const full={};for(const id in st.pres)full[id]=st.pres[id].p;full[st.me.id]=clean(st.mine);const lite={};for(const id in full){const q=full[id];lite[id]={r:q.r,lv:q.lv,nm:q.nm}}for(const id in st.conns){const c=st.conns[id];if(!c.open)continue;const myR=st.pres[id]&&st.pres[id].p.r;const all={};for(const k in full){if(k===id)continue;all[k]=full[k].r===myR?full[k]:lite[k]}try{c.send({t:'all',all})}catch(e){}}};
+  const asHost=()=>{st.host=true;st.me.on('connection',c=>{c.on('open',()=>{st.conns[c.peer]=c;if(Object.keys(st.conns).length>29){try{c.close()}catch(e){}}});c.on('data',d=>{if(d&&d.t==='p'){st.pres[c.peer]={p:clean(d.p),t:Date.now()};rebuild()}else if(d&&d.t==='m'&&typeof d.to==='string'){if(d.to===st.me.id)deliver(c.peer,d.d);else{const o=st.conns[d.to];try{o&&o.open&&o.send({t:'m',from:c.peer,d:d.d})}catch(e){}}}});c.on('close',()=>{delete st.conns[c.peer];delete st.pres[c.peer];rebuild();bcast()});c.on('error',()=>{})});if(!st.iv){st.iv=1;const loop=()=>{if(st.host&&st.me)bcast();const n=Object.keys(st.conns).length;setTimeout(loop,n<=8?120:n<=16?200:280)};loop()}};
   const asGuest=()=>{const c=st.me.connect(ROOM,{reliable:true});st.hostConn=c;st.lastAll=Date.now();const hb=setInterval(()=>{if(st.hostConn!==c){clearInterval(hb);return}if(Date.now()-st.lastAll>5000){clearInterval(hb);lost()}},1000);c.on('open',()=>{c.send({t:'p',p:clean(st.mine)})});c.on('data',d=>{if(d&&d.t==='m'&&typeof d.from==='string'){deliver(d.from,d.d);return}if(d&&d.t==='all'&&d.all){st.lastAll=Date.now();const now=Date.now(),seen={};for(const id in d.all){if(id===st.me.id)continue;seen[id]=1;const old=st.pres[id],p=clean(d.all[id]);st.pres[id]={p,t:(old&&JSON.stringify(old.p)===JSON.stringify(p))?old.t:now}}for(const id in st.pres)if(!seen[id])delete st.pres[id];rebuild()}});
     const lost=()=>{if(st.hostConn!==c)return;st.hostConn=null;st.pres={};rebuild();setTimeout(start,300+Math.random()*1500)};c.on('close',lost);c.on('error',lost)};
   const start=()=>{if(st.me){try{st.me.destroy()}catch(e){}}st.host=false;st.conns={};const hp=new P(ROOM,O);let done=false;
