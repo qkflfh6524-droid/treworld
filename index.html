@@ -939,7 +939,7 @@ const MP={room:null,user:null,names:{},pos:{},lastSend:0,lastKey:'',open:false};
 function mpHue(id){let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))%360;return h}
 function mpOthers(){const R=MP.room;if(!R)return[];try{return R.peers().filter(p=>p&&!p.sameTab&&p.kind==='viewer'&&p.presence&&typeof p.presence.r==='number')}catch(e){return[]}}
 function mpName(p){const n=p.presence&&typeof p.presence.nm==='string'?p.presence.nm.slice(0,12):'';return (p.by&&MP.names[p.by])||n||('참가자 '+String(p.peer).slice(-3).toUpperCase())}
-function mpHere(){const now=Date.now();return mpOthers().filter(p=>p.presence.r===S.region).map(p=>{const q=p.presence,x=+q.x||0,y=+q.y||0;let o=MP.pos[p.peer];if(!o||o.r!==q.r)o=MP.pos[p.peer]={x,y,r:q.r};o.x+=(x-o.x)*.25;o.y+=(y-o.y)*.25;return{x:o.x,y:o.y,f:q.f<0?-1:1,mv:!!q.mv&&now-p.updatedAt<1500,lv:+q.lv||1,hue:mpHue(p.by||p.peer),nm:mpName(p)}})}
+function mpHere(){const now=Date.now();return mpOthers().filter(p=>p.presence.r===S.region).map(p=>{const q=p.presence,x=+q.x||0,y=+q.y||0;let o=MP.pos[p.peer];if(!o||o.r!==q.r)o=MP.pos[p.peer]={x,y,r:q.r};o.x+=(x-o.x)*.25;o.y+=(y-o.y)*.25;return{id:p.peer,x:o.x,y:o.y,f:q.f<0?-1:1,mv:!!q.mv&&now-p.updatedAt<1500,lv:+q.lv||1,hue:mpHue(p.by||p.peer),nm:mpName(p)}})}
 function mpSend(moving){const R=MP.room;if(!R)return;const now=Date.now();if(now-MP.lastSend<110)return;const d={r:S.region,x:Math.round(S.x),y:Math.round(S.y),f:face<0?-1:1,mv:moving?1:0,lv:level()};if(MP.nick)d.nm=MP.nick;const k=JSON.stringify(d);if(k===MP.lastKey&&now-MP.lastSend<5000)return;MP.lastSend=now;MP.lastKey=k;R.presence(d).catch(()=>{})}
 function mpBadge(){let el=document.getElementById('mpBadge');const all=mpOthers();if(!MP.room){if(el)el.remove();return}
   if(!el){el=document.createElement('button');el.id='mpBadge';el.type='button';el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 6px);z-index:60;border:2px solid #3b2a1a;border-radius:14px;background:#fff8e6;color:#2a1d12;font:700 12px/1.3 system-ui,sans-serif;padding:4px 10px;max-width:70vw;text-align:left;box-shadow:0 2px 0 #3b2a1a';el.onclick=()=>{MP.open=!MP.open;mpBadge()};document.body.appendChild(el)}
@@ -951,20 +951,71 @@ function mpAskNick(force){let n='';try{n=localStorage.getItem('tw_nick')||''}cat
   MP.nick=n;MP.lastKey='';mpSend(false);mpBadge()}
 // 계정 없이 쓰는 동시 접속(GitHub Pages 공유판): PeerJS로 브라우저끼리 직접 연결. 첫 접속자가 방장, 나머지는 방장에 연결, 방장이 위치를 전달. 방장이 나가면 남은 사람 중 하나가 방장을 이어받음.
 function mpPeerRoom(){const P=window.Peer,O=window.TW_PEER_OPTS||{},ROOM=(window.TW_ROOM||'treworld-test')+'-host';
-  const st={me:null,host:false,conns:{},pres:{},hostConn:null,cbs:[],mine:{}};let snap=Object.freeze([]);
+  const st={me:null,host:false,conns:{},pres:{},hostConn:null,cbs:[],mine:{},mcb:[]};const deliver=(from,d)=>{st.mcb.forEach(f=>{try{f(from,d)}catch(e){}})};let snap=Object.freeze([]);
   const rebuild=()=>{const arr=[];if(st.me)arr.push(Object.freeze({peer:st.me.id,by:null,isMe:true,sameTab:true,kind:'viewer',guest:false,presence:Object.freeze({...st.mine}),updatedAt:Date.now()}));for(const id in st.pres){if(st.me&&id===st.me.id)continue;const q=st.pres[id];arr.push(Object.freeze({peer:id,by:null,isMe:false,sameTab:false,kind:'viewer',guest:false,presence:Object.freeze(q.p),updatedAt:q.t}))}snap=Object.freeze(arr);st.cbs.forEach(f=>{try{f({peers:snap,joined:[],left:[],updated:[]})}catch(e){}})};
   const clean=p=>{const o={};if(!p||typeof p!=='object')return o;['r','x','y','f','mv','lv'].forEach(k=>{if(typeof p[k]==='number'&&isFinite(p[k]))o[k]=p[k]});if(typeof p.nm==='string')o.nm=p.nm.replace(/[\u0000-\u001f<>]/g,'').slice(0,12);return o};
   const bcast=()=>{const all={};for(const id in st.pres)all[id]=st.pres[id].p;all[st.me.id]=clean(st.mine);const msg={t:'all',all};for(const id in st.conns){try{st.conns[id].open&&st.conns[id].send(msg)}catch(e){}}};
-  const asHost=()=>{st.host=true;st.me.on('connection',c=>{c.on('open',()=>{st.conns[c.peer]=c;if(Object.keys(st.conns).length>7){try{c.close()}catch(e){}}});c.on('data',d=>{if(d&&d.t==='p'){st.pres[c.peer]={p:clean(d.p),t:Date.now()};rebuild()}});c.on('close',()=>{delete st.conns[c.peer];delete st.pres[c.peer];rebuild();bcast()});c.on('error',()=>{})});if(!st.iv)st.iv=setInterval(()=>{if(st.host&&st.me)bcast()},120)};
-  const asGuest=()=>{const c=st.me.connect(ROOM,{reliable:false});st.hostConn=c;st.lastAll=Date.now();const hb=setInterval(()=>{if(st.hostConn!==c){clearInterval(hb);return}if(Date.now()-st.lastAll>5000){clearInterval(hb);lost()}},1000);c.on('open',()=>{c.send({t:'p',p:clean(st.mine)})});c.on('data',d=>{if(d&&d.t==='all'&&d.all){st.lastAll=Date.now();const now=Date.now(),seen={};for(const id in d.all){if(id===st.me.id)continue;seen[id]=1;const old=st.pres[id],p=clean(d.all[id]);st.pres[id]={p,t:(old&&JSON.stringify(old.p)===JSON.stringify(p))?old.t:now}}for(const id in st.pres)if(!seen[id])delete st.pres[id];rebuild()}});
+  const asHost=()=>{st.host=true;st.me.on('connection',c=>{c.on('open',()=>{st.conns[c.peer]=c;if(Object.keys(st.conns).length>7){try{c.close()}catch(e){}}});c.on('data',d=>{if(d&&d.t==='p'){st.pres[c.peer]={p:clean(d.p),t:Date.now()};rebuild()}else if(d&&d.t==='m'&&typeof d.to==='string'){if(d.to===st.me.id)deliver(c.peer,d.d);else{const o=st.conns[d.to];try{o&&o.open&&o.send({t:'m',from:c.peer,d:d.d})}catch(e){}}}});c.on('close',()=>{delete st.conns[c.peer];delete st.pres[c.peer];rebuild();bcast()});c.on('error',()=>{})});if(!st.iv)st.iv=setInterval(()=>{if(st.host&&st.me)bcast()},120)};
+  const asGuest=()=>{const c=st.me.connect(ROOM,{reliable:true});st.hostConn=c;st.lastAll=Date.now();const hb=setInterval(()=>{if(st.hostConn!==c){clearInterval(hb);return}if(Date.now()-st.lastAll>5000){clearInterval(hb);lost()}},1000);c.on('open',()=>{c.send({t:'p',p:clean(st.mine)})});c.on('data',d=>{if(d&&d.t==='m'&&typeof d.from==='string'){deliver(d.from,d.d);return}if(d&&d.t==='all'&&d.all){st.lastAll=Date.now();const now=Date.now(),seen={};for(const id in d.all){if(id===st.me.id)continue;seen[id]=1;const old=st.pres[id],p=clean(d.all[id]);st.pres[id]={p,t:(old&&JSON.stringify(old.p)===JSON.stringify(p))?old.t:now}}for(const id in st.pres)if(!seen[id])delete st.pres[id];rebuild()}});
     const lost=()=>{if(st.hostConn!==c)return;st.hostConn=null;st.pres={};rebuild();setTimeout(start,300+Math.random()*1500)};c.on('close',lost);c.on('error',lost)};
   const start=()=>{if(st.me){try{st.me.destroy()}catch(e){}}st.host=false;st.conns={};const hp=new P(ROOM,O);let done=false;
     hp.on('open',()=>{done=true;st.me=hp;asHost();rebuild()});hp.on('disconnected',()=>{if(st.me===hp){try{hp.reconnect()}catch(x){}}});
     hp.on('error',e=>{if(done)return;done=true;try{hp.destroy()}catch(x){}if(e&&e.type==='unavailable-id'){const g=new P(O);g.on('open',()=>{st.me=g;asGuest();rebuild()});g.on('error',er=>{if(er&&er.type==='peer-unavailable'){try{g.destroy()}catch(x){}setTimeout(start,800+Math.random()*1500)}});g.on('disconnected',()=>{try{g.reconnect()}catch(x){}})}else setTimeout(start,3000)})};
   start();
-  return{peers:()=>snap,onPeers:(f)=>{st.cbs.push(f);return()=>{st.cbs=st.cbs.filter(x=>x!==f)}},
+  return{myId:()=>st.me&&st.me.id,onMsg:f=>{st.mcb.push(f)},send:(to,d)=>{if(!st.me)return false;try{if(st.host){const o=st.conns[to];if(!o||!o.open)return false;o.send({t:'m',from:st.me.id,d})}else{if(!st.hostConn||!st.hostConn.open)return false;st.hostConn.send({t:'m',to,d})}return true}catch(e){return false}},
+    peers:()=>snap,onPeers:(f)=>{st.cbs.push(f);return()=>{st.cbs=st.cbs.filter(x=>x!==f)}},
     presence:async d=>{Object.assign(st.mine,d);if(!st.me)return;if(st.host){bcast()}else if(st.hostConn&&st.hostConn.open){try{st.hostConn.send({t:'p',p:clean(st.mine)})}catch(e){}}}}}
-setTimeout(()=>{try{if(window.claude||typeof window.Peer!=='function'||window.TW_NET!=='peer')return;MP.net='peer';const room=mpPeerRoom();MP.room=room;room.onPeers(()=>{mpBadge()});mpAskNick(false);setInterval(mpBadge,3000)}catch(e){MP.room=null}},400);
+
+// 유저 간 거래(GitHub Pages 공유판): 요청 → 상대 수락 → 양쪽 거래창 → 둘 다 '준비 완료'(같은 내용 확인) → 동시에 교환
+MP.tr=null;
+function mpPeer(id){return mpOthers().find(p=>p.peer===id)}
+function mpSendTo(id,d){return MP.room&&MP.room.send?MP.room.send(id,d):false}
+function mpOfferOK(o){const r={};if(!o||typeof o!=='object')return r;for(const k in o){const i=+k,n=Math.floor(+o[k]);if(I[i]&&n>0&&n<=999)r[i]=n}return r}
+function mpSorted(o){return Object.keys(o).map(Number).sort((a,b)=>a-b).map(i=>[i,o[i]])}
+function mpHash(T){const a=mpSorted(T.mine),b=mpSorted(T.theirs);return JSON.stringify(T.init?[a,b]:[b,a])}
+function mpAvail(i){return Math.max(0,(S.bag[i]||0)-((S.lock&&S.lock[i])||0))}
+function mpTradeRequest(p){if(!p||!MP.room||!MP.room.send){toast('유저 거래는 공유 링크(github.io)에서만 돼요.');return}
+  if(MP.tr){toast('이미 진행 중인 거래 요청이 있어요.');return}
+  const sid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  if(!mpSendTo(p.id,{k:'req',sid})){toast('상대와 연결이 아직 안 됐어요. 잠시 후 다시 해 보세요.');return}
+  MP.tr={sid,peer:p.id,nm:p.nm,init:true,state:'wait',mine:{},theirs:{},myR:false,thR:false,thH:''};
+  toast(p.nm+'님에게 거래를 요청했어요. 수락하면 거래창이 열려요.');
+  setTimeout(()=>{if(MP.tr&&MP.tr.sid===sid&&MP.tr.state==='wait'){MP.tr=null;toast('상대가 응답하지 않았어요.')}},25000)}
+function mpTradeEnd(msg,notify){const T=MP.tr;if(!T)return;if(notify)mpSendTo(T.peer,{k:'cxl',sid:T.sid});MP.tr=null;if(modalOpen&&$('panel').querySelector('[data-mptr]'))closeM();if(msg)toast(msg)}
+function mpOnMsg(from,d){if(!d||typeof d!=='object'||typeof d.sid!=='string')return;const T=MP.tr;
+  if(d.k==='req'){if(T||modalOpen||!S.started){mpSendTo(from,{k:'busy',sid:d.sid});return}
+    const p=mpPeer(from),nm=p?mpName(p):'다른 유저';MP.tr={sid:d.sid,peer:from,nm,init:false,state:'ask',mine:{},theirs:{},myR:false,thR:false,thH:''};
+    openM('<div data-mptr><h3>🤝 거래 요청</h3><p><b>'+esc(nm)+'</b>님이 거래를 요청했어요.</p><div class="row"><button class="btn pri" id="mpAcc">수락</button><button class="btn" id="mpDec">거절</button></div><p class="muted">20초 안에 답하지 않으면 자동으로 거절돼요.</p></div>',true);
+    $('mpAcc').onclick=()=>{const t=MP.tr;if(!t||t.sid!==d.sid)return;t.state='open';mpSendTo(from,{k:'acc',sid:d.sid});mpTradeRender()};
+    $('mpDec').onclick=()=>{mpSendTo(from,{k:'dec',sid:d.sid});mpTradeEnd('거래를 거절했어요.')};
+    const sid=d.sid;setTimeout(()=>{const t=MP.tr;if(t&&t.sid===sid&&t.state==='ask'){mpSendTo(from,{k:'dec',sid});mpTradeEnd('응답 시간이 지나 자동으로 거절했어요.')}},20000);return}
+  if(!T||T.sid!==d.sid||T.peer!==from)return;
+  if(d.k==='busy'){mpTradeEnd(T.nm+'님이 지금 다른 일을 하고 있어요.')}
+  else if(d.k==='dec'){mpTradeEnd(T.nm+'님이 거래를 거절했어요.')}
+  else if(d.k==='acc'&&T.init&&T.state==='wait'){if(modalOpen&&!$('panel').querySelector('[data-mptr]')){closeM()}T.state='open';mpTradeRender()}
+  else if(d.k==='cxl'){mpTradeEnd(T.nm+'님이 거래를 취소했어요.')}
+  else if(d.k==='off'&&T.state==='open'){T.theirs=mpOfferOK(d.o);T.myR=false;T.thR=false;T.thH='';mpTradeRender()}
+  else if(d.k==='rdy'&&T.state==='open'){T.thR=!!d.v;T.thH=typeof d.h==='string'?d.h:'';mpTradeTry();if(MP.tr)mpTradeRender()}}
+function mpTradeTry(){const T=MP.tr;if(!T||T.state!=='open'||!T.myR||!T.thR||T.thH!==mpHash(T))return;
+  for(const i in T.mine){if(mpAvail(+i)<T.mine[i]){mpTradeEnd('가방에 물건이 부족해서 거래를 취소했어요.',true);return}}
+  T.state='done';tradeCtx='player';setTimeout(()=>tradeCtx='',0);
+  const gave=[],got=[];for(const i in T.mine){add(+i,-T.mine[i]);gave.push(icon(+i)+'×'+T.mine[i])}for(const i in T.theirs){add(+i,T.theirs[i]);got.push(icon(+i)+'×'+T.theirs[i])}
+  S.trades++;S.xp+=5;hist('유저 거래('+T.nm+'): '+(gave.join(', ')||'없음')+' → '+(got.join(', ')||'없음'));
+  MP.tr=null;closeM();toast('🤝 '+T.nm+'님과 거래 완료!');checkMission();refresh();save()}
+function mpTradeRender(){const T=MP.tr;if(!T||T.state!=='open')return;const h=mpHash(T),thOK=T.thR&&T.thH===h;
+  const mine=Object.keys(S.bag).map(Number).filter(i=>mpAvail(i)>0||T.mine[i]).sort((a,b)=>I[a].v-I[b].v);
+  const row=i=>'<div class="row" style="align-items:center;gap:6px;margin:3px 0">'+ii(i)+'<span style="flex:1">'+esc(I[i].n)+' <span class="muted">(보유 '+mpAvail(i)+')</span></span><button class="btn" data-mo="'+i+'" data-d="-1">−</button><b style="min-width:22px;text-align:center">'+(T.mine[i]||0)+'</b><button class="btn" data-mo="'+i+'" data-d="1">＋</button></div>';
+  const th=mpSorted(T.theirs);
+  openM('<div data-mptr><h3>🤝 '+esc(T.nm)+'님과 거래</h3><p class="muted">각자 줄 물건을 고르고 둘 다 \'준비 완료\'를 누르면 바로 교환돼요. 내용이 바뀌면 준비가 풀려요.</p>'+
+    '<b>상대가 줄 물건</b><div style="margin:4px 0 10px">'+(th.length?th.map(([i,n])=>'<div class="row" style="align-items:center;gap:6px;margin:3px 0">'+ii(i)+'<span>'+esc(I[i].n)+' ×'+n+'</span></div>').join(''):'<span class="muted">아직 고르는 중</span>')+'</div>'+
+    '<b>내가 줄 물건</b><div style="max-height:34vh;overflow:auto;margin:4px 0 10px">'+(mine.length?mine.map(row).join(''):'<span class="muted">줄 수 있는 물건이 없어요</span>')+'</div>'+
+    '<p>나: '+(T.myR?'✅ 준비 완료':'⏳ 고르는 중')+' · 상대: '+(thOK?'✅ 준비 완료':'⏳ 고르는 중')+'</p>'+
+    '<div class="row"><button class="btn pri" id="mpRdy">'+(T.myR?'준비 취소':'준비 완료')+'</button><button class="btn" id="mpCxl">거래 취소</button></div></div>',true);
+  $('panel').querySelectorAll('[data-mo]').forEach(b=>b.onclick=()=>{const t=MP.tr;if(!t)return;const i=+b.dataset.mo,n=Math.max(0,Math.min(mpAvail(i),(t.mine[i]||0)+(+b.dataset.d)));if(n)t.mine[i]=n;else delete t.mine[i];t.myR=false;t.thR=false;t.thH='';mpSendTo(t.peer,{k:'off',sid:t.sid,o:t.mine});mpTradeRender()});
+  $('mpRdy').onclick=()=>{const t=MP.tr;if(!t)return;t.myR=!t.myR;mpSendTo(t.peer,{k:'rdy',sid:t.sid,v:t.myR,h:mpHash(t)});mpTradeTry();if(MP.tr)mpTradeRender()};
+  $('mpCxl').onclick=()=>mpTradeEnd('거래를 취소했어요.',true)}
+setInterval(()=>{const T=MP.tr;if(T&&!mpPeer(T.peer))mpTradeEnd(T.nm+'님과 연결이 끊겨 거래를 취소했어요.')},2000);
+setTimeout(()=>{try{if(window.claude||typeof window.Peer!=='function'||window.TW_NET!=='peer')return;MP.net='peer';const room=mpPeerRoom();MP.room=room;room.onMsg(mpOnMsg);room.onPeers(()=>{mpBadge()});mpAskNick(false);setInterval(mpBadge,3000)}catch(e){MP.room=null}},400);
 setTimeout(async()=>{try{const C=window.claude;if(!C||typeof C.use!=='function')return;const room=await C.use('room');if(!room)return;MP.room=room;try{MP.user=await C.use('user')}catch(e){}
   room.onPeers(()=>{mpBadge();mpNames()},()=>{MP.room=null;mpBadge()});MP.lastKey='';mpSend(false);setInterval(mpBadge,3000)}catch(e){MP.room=null}},0);
 
@@ -1051,6 +1102,7 @@ function interactables(){
   animals.forEach(a=>{if(!a.dead)l.push({type:'a',x:a.x,y:a.y,o:a})});
   if(S.secret===S.region)l.push({type:'s',...secretPos(),o:null});
   (FAC[S.region]||[]).forEach(f=>l.push({type:f.kind,x:f.x,y:f.y+40,o:f}));
+  if(MP.net==='peer')mpHere().forEach(p=>l.push({type:'p',x:p.x,y:p.y,o:p}));
   return l;
 }
 function act(){
@@ -1068,6 +1120,7 @@ function doAct(t){
   else if(t.type==='s')openSecret();
   else if(t.type==='w')openCraft();
   else if(t.type==='d')openProject(80);
+  else if(t.type==='p')mpTradeRequest(t.o);
 }
 function needCheck(cost){
   if(S.food<=0||S.water<=0){toast('배고프거나 목이 말라 일할 수 없어요. 먹고 마시세요.');return false}
