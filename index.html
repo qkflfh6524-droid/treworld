@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>TREWORLD ALPHA 0.9.50</title><meta name="claude:search" content="TREWORLD(트레월드) 테스트 버전. 작은 물건에서 시작해 상인·트레이더와 물물교환하며 자동차, 가게, 섬까지 키워 가는 2D 탑뷰 교환 게임. 90년대 TV 만화풍 손그림 마을·숲·항구·사막·바다 지역을 걸어 다니며 채집하고 거래한다. 같은 링크를 연 사람끼리 서로의 캐릭터가 보인다.">
+<title>TREWORLD ALPHA 0.9.51</title><meta name="claude:search" content="TREWORLD(트레월드) 테스트 버전. 작은 물건에서 시작해 상인·트레이더와 물물교환하며 자동차, 가게, 섬까지 키워 가는 2D 탑뷰 교환 게임. 90년대 TV 만화풍 손그림 마을·숲·항구·사막·바다 지역을 걸어 다니며 채집하고 거래한다. 같은 링크를 연 사람끼리 서로의 캐릭터가 보인다.">
 <meta name="theme-color" content="#4a2f1b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -536,7 +536,7 @@ body.design-b.cel .r27-kick-history>div{margin-top:4px;line-height:1.6}
 <script>
 {
 'use strict';
-const VERSION='ALPHA 0.9.50';
+const VERSION='ALPHA 0.9.51';
 // ── 물품 데이터: 이모지|이름|기준가치(비공개)|생산지역|분류  (0.1 인덱스 그대로 유지 → 저장 이관 호환)
 // 분류: F 음식 D 음료 M 재료 T 도구·장비 G 보석·사치 V 탈것·가축 S 선박 R 유물 B 건물 X 생활·장식
 const RAW=`🍞|빵|2|0|F
@@ -988,13 +988,18 @@ function fbOpen(){if(modalOpen&&!$('panel').querySelector('[data-fb]'))return;co
   $('fbSend').onclick=()=>{const txt=$('fbTxt').value.trim();if(!txt){toast('내용을 적어 주세요.');return}const d=new Date();const l=fbList();l.push({day:fbToday(),t:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),txt:txt.slice(0,2000)});fbSave(l);toast('📝 저장했어요');fbOpen()};
   const cp=$('fbCopy');if(cp)cp.onclick=async()=>{const txt=days.map(d=>'['+d+']\n'+by[d].map(([m])=>m.t+' '+m.txt).join('\n')).join('\n\n');try{await navigator.clipboard.writeText(txt);toast('복사했어요. 카톡 등에 붙여넣으세요.')}catch(e){toast('복사가 막혔어요. 길게 눌러 직접 복사해 주세요.')}};
   $('panel').querySelectorAll('[data-fbdel]').forEach(b=>b.onclick=()=>{const l=fbList();l.splice(+b.dataset.fbdel,1);fbSave(l);fbOpen()})}
-(function(){try{const st=document.createElement('style');st.textContent='body.inhome #mpBadge,body.inhome #fbBtn{display:none!important}';document.head.appendChild(st)}catch(e){}})();
+(function(){try{const st=document.createElement('style');st.textContent='body.inhome #mpBadge,body.inhome #fbBtn,body.inmodal #mpBadge,body.inmodal #fbBtn,body:has(#modal.show) #fbBtn,body:has(#modal.show) #mpBadge{display:none!important}#twUpd{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:90;background:#2f6fd1;color:#fff;border:0;border-radius:20px;padding:9px 16px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.3)}';document.head.appendChild(st)}catch(e){}})();
 function fbButton(){if(document.getElementById('fbBtn'))return;const b=document.createElement('button');b.id='fbBtn';b.type='button';b.textContent='📝 메모';
   b.style.cssText='position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 58px);z-index:60;border:2px solid #3b2a1a;border-radius:14px;background:#fff8e6;color:#2a1d12;font:700 12px/1.3 system-ui,sans-serif;padding:4px 9px;box-shadow:0 2px 0 #3b2a1a';
   b.onclick=()=>{if(!S.started)return;fbOpen()};document.body.appendChild(b)}
 if(window.TW_NET==='peer')setTimeout(fbButton,1500);
 // 업데이트 공지: 오류가 생겨 고친 경우 다음 접속 때 한 번 보여줌(기기별로 본 공지 기억)
 const NOTICES=[{id:'2026-12-27-visit2',t:'🎉 새 기능 (ALPHA 0.9.50)',feat:['집 구경 중에 빈 땅을 누르면 내 캐릭터가 걸어가요. 주인이 자기 집을 열고 있으면 서로의 캐릭터와 펫이 보여요.','방명록에 새 글이 오면 우체통에 깃발이 올라가요. 열어 보면 내려가요.','이 주의 집 1등(지금 접속한 사람 기준)은 마당 표지판 옆에 리본이 달려요.','이모트 4종(박수·선물·음표·눈물 웃음)과 겨울 가구 6종(트리·눈사람 쿠션·선물상자·가랜드·핫초코 테이블·털 러그)이 추가됐어요.','펫이 오래 멈춰 있으면 앉아서 쉬어요.']},{id:'2026-12-27-social',t:'🎉 새 기능 (ALPHA 0.9.49)',feat:['다른 사람 캐릭터를 누르면 🤝 거래 · 🏠 집 구경 · 😊 이모트를 고를 수 있어요.','내 집 꾸미기에서 공개 설정(모두 공개/친구만/비공개)을 정할 수 있어요. 친구만이면 내가 수락해야 구경할 수 있어요.','구경 간 집에 👍 좋아요와 📬 방명록(우체통)을 남길 수 있어요. 🏆 이 주의 집에서 순위를 보고 바로 구경 갈 수 있어요.','🛍 꾸밈 상점에서 이름표와 동행 펫을 테스트 기간 동안 무료로 착용해 볼 수 있어요.','집 안(🛋 실내)에 벽난로·레트로 TV가 추가됐고, 해 질 녘엔 창밖이 노을로 바뀌어요.']},{id:'2026-12-27-home',t:'🏡 업데이트 공지 (ALPHA 0.9.46)',err:'휴대폰에서 내 집 화면을 열면 "함께 접속" 표시와 메모 버튼이 집 상단 메뉴를 가리는 문제가 있었습니다.',fix:['내 집 화면에서는 접속 표시·메모 버튼을 숨기고, 닫으면 다시 보이게 했습니다.','내 집이 새 그림으로 바뀌었습니다: 마당·상가거리·바다 배경, 본채 3단계 집, 빈 부지 안내판, 소품 그림.','꾸미기에 해변 별장·숲속 캠핑 소품 16종과 바닥 타일 4종이 추가되었습니다(타일은 칸에 맞춰 놓여요).']},{id:'2026-12-26-stock',t:'🛠️ 업데이트 공지 (ALPHA 0.9.43)',err:'실 같은 재료가 상인에게 하루(현실 12시간)에 3개만 들어와서, 많이 필요한 단계(예: 실 10개·40개)를 넘어가지 못하는 문제가 있었습니다.',fix:['값싼 재료(실·빵·물 등)는 상인 재고가 기본 10개로 늘었습니다.','다 사도 10분마다 품목별로 1개씩 다시 채워집니다. 하루를 기다릴 필요가 없습니다.','지금 바로 상인에게 가 보시면 반영되어 있습니다.']}];
+// 0.9.51 새 버전 자동 적용: 공유 링크에서 version.json을 캐시 없이 확인
+function twVerCheck(first){if(!window.TW_NET||location.protocol==='file:')return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===VERSION)return;let done='';try{done=sessionStorage.getItem('tw_ver_reload')||''}catch(e){}
+  if(first&&done!==j.v){try{sessionStorage.setItem('tw_ver_reload',j.v)}catch(e){}location.replace(location.pathname+'?v='+encodeURIComponent(j.v.replace(/\D+/g,'')));return}
+  if(!document.getElementById('twUpd')){const b=document.createElement('button');b.id='twUpd';b.type='button';b.textContent='🔄 새 버전('+j.v.replace('ALPHA ','')+') 적용하기';b.onclick=()=>{try{save()}catch(e){}location.replace(location.pathname+'?v='+encodeURIComponent(j.v.replace(/\D+/g,'')))};document.body.appendChild(b)}}).catch(()=>{})}
+setTimeout(()=>twVerCheck(true),1500);setInterval(()=>twVerCheck(false),5*60*1000);
 function showNotice(){let seen=[];try{seen=JSON.parse(localStorage.getItem('tw_notice_seen')||'[]')}catch(e){}
   const n=NOTICES.find(x=>!seen.includes(x.id));if(!n)return;if(modalOpen||!S.started){setTimeout(showNotice,4000);return}
   if(n.feat){openM('<h2>'+n.t+'</h2>'+n.feat.map(f=>'<p>✨ '+esc(f)+'</p>').join('')+'<div class="row"><button class="btn pri" id="ntOk">확인</button></div>',true)}else
@@ -1625,7 +1630,8 @@ function homeModal(visit){
   hPal();setView('yard');hm.raf=requestAnimationFrame(hLoop);if(!VS)weekQuiet();
 }
 function htip(t){const e=$('htip');if(e)e.textContent=t}
-function htipBase(){if(hm&&!hm.edit)htip(hVis()?'구경 중이에요 · 빈 땅을 누르면 걸어가요. 👍 좋아요, 😊 이모트, 📬 방명록(우체통). 주인이 집에 있으면 서로 보여요.':hm.view==='room'?'가구·캐릭터를 눌러 보세요. ✏️ 꾸미기로 가구·벽지·바닥을 바꿔요.':hm.view==='yard'?'소품·캐릭터를 눌러 보세요. 🗺 내 땅에서 상가·선착장을 볼 수 있어요.':'부지를 누르면 그 자산의 단계를 볼 수 있어요. ✏️ 꾸미기로 마당을 꾸며요.')}
+function htipV(t){htip(t+' · '+VERSION.replace('ALPHA ','v'))}
+function htipBase(){if(hm&&!hm.edit)htipV(hVis()?'구경 중이에요 · 빈 땅을 누르면 걸어가요. 👍 좋아요, 😊 이모트, 📬 방명록(우체통). 주인이 집에 있으면 서로 보여요.':hm.view==='room'?'가구·캐릭터를 눌러 보세요. ✏️ 꾸미기로 가구·벽지·바닥을 바꿔요.':hm.view==='yard'?'소품·캐릭터를 눌러 보세요. 🗺 내 땅에서 상가·선착장을 볼 수 있어요.':'부지를 누르면 그 자산의 단계를 볼 수 있어요. ✏️ 꾸미기로 마당을 꾸며요.')}
 function hPalVal(){const e=$('hval');if(e)e.textContent=' · 집 가치 '+homeVal().toLocaleString()+' · ⭐'+S.points}
 function hPal(){hPal0();if(hm&&hm.fit&&!hm._fitting){hm._fitting=1;hm.fit();hm._fitting=0}}
 function hPal0(){
@@ -1752,8 +1758,8 @@ function begin(i){
 }
 
 // ── 모달
-function openM(h,locked){modalOpen=true;$('panel').innerHTML=(locked?'':'<button class="btn x" data-close>✕</button>')+h;$('modal').classList.add('show');$('modal').dataset.locked=locked?'1':''}
-function closeM(){modalOpen=false;$('modal').classList.remove('show');cur=null;if(!S.started)setTimeout(startModal,50);else if(S.pick)setTimeout(pickModal,50)}
+function openM(h,locked){modalOpen=true;document.body.classList.add('inmodal');$('panel').innerHTML=(locked?'':'<button class="btn x" data-close>✕</button>')+h;$('modal').classList.add('show');$('modal').dataset.locked=locked?'1':''}
+function closeM(){modalOpen=false;document.body.classList.remove('inmodal');$('modal').classList.remove('show');cur=null;if(!S.started)setTimeout(startModal,50);else if(S.pick)setTimeout(pickModal,50)}
 function confirmM(text,yes){openM(`<h2>확인</h2><p>${text}</p><div class="row" style="margin-top:12px"><button class="btn pri" id="cYes">확인</button><button class="btn" data-close>취소</button></div>`);$('cYes').onclick=()=>{closeM();yes()}}
 
 // ── 상인 교환
