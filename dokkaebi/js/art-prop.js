@@ -14,6 +14,8 @@ const leafBlob = (p, x, y, rx, ry, c, seed, o) => { // 잎 뭉치: 가장자리�
 const trunk = (p, pts, c) => { for (let i = 0; i < pts.length - 1; i++) p.cap(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], pts[i][2], pts[i + 1][2], c, { line: 0 }); };
 
 const PROP = {
+  /* 땅굴에서 올라가는 사다리 */
+  sadari: { w: 34, h: 112, n: 1, s: 0, r: 0, nf: 1, sh: 0, d(p) { for (let i = 0; i < 11; i++) { const y = 103 - i * 9.4, a = 8 + i * .42, b = 26 - i * .42; p.cap(a, y, b, y, 1.5, 1.5, i % 2 ? 0xc89058 : 0xd8a468); } p.cap(6, 110, 11, 2, 2.2, 1.7, 0x9a6a3c); p.cap(28, 110, 23, 2, 2.2, 1.7, 0xa87444); for (let i = 1; i < 11; i += 3) { const y = 103 - i * 9.4, a = 8 + i * .42, b = 26 - i * .42; p.ell(a - .6, y, 2.6, 2.2, 0xe8d8a8); p.ell(b + .6, y, 2.6, 2.2, 0xe8d8a8); } p.poly([22, 12, 31, 15, 30, 27, 26, 23, 22, 25], 0xe2483c); } },
   /* 억새·풀·꽃 */
   eoksae: { w: 34, h: 44, n: 3, s: 1, r: 0, oc: 0x8f7c3c, d(p, v) { const R = rngOf(v + 3); for (let i = 0; i < 9; i++) { const a = (i - 4) * .1 + (R() - .5) * .1, L = 24 + R() * 14, x0 = 17 + (i - 4) * 1.3, x1 = x0 + Math.sin(a) * L * 1.5, y1 = 42 - L; p.line(x0, 42, (x0 + x1) / 2, 42 - L * .55, 0x9a8f3e); p.line((x0 + x1) / 2, 42 - L * .55, x1, y1, 0xb8a452); p.cap(x1 - Math.sin(a) * 2, y1 + 5, x1 + Math.sin(a) * 9, y1 - 2, 1.7, .8, i % 3 ? 0xf2e6c4 : 0xe0cc98, { line: 0 }); } for (let i = 0; i < 8; i++) p.line(17 + (i - 4) * 1.6, 43, 17 + (i - 4) * 3.4, 36 - (i % 3) * 3, i % 2 ? 0x8a9a3e : 0xb0b04e); } },
   pul: { w: 16, h: 12, n: 4, s: .5, r: 0, sh: 0, nl: 1, d(p, v, c) { const C = c || 0x7fa83e, R = rngOf(v * 9 + 1); for (let i = 0; i < 7; i++) p.line(8 + (i - 3) * 1.1, 11, 8 + (i - 3) * 2.1, 10 - 3 - R() * 6, [mul(C, .72), C, mix(C, 0xfff0a0, .35)][i % 3]); } },
